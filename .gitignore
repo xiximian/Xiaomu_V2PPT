@@ -1,0 +1,29 @@
+# 用户指定不上传
+HANDOFF.MD
+OCR API.txt
+OCR.py
+patch.py
+启动小木视频工具.bat
+github.txt
+
+# 构建产物
+**/bin/
+**/obj/
+**/publish/
+*.user
+*.suo
+.vs/
+__pycache__/
+*.pyc
+
+# 本地发布包 / 日志
+*.zip
+*.log
+logs/
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store

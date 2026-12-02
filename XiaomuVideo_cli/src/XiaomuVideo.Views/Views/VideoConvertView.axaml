@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:XiaomuVideo.Core.ViewModels"
+             xmlns:models="using:XiaomuVideo.Core.Models"
+             xmlns:conv="using:XiaomuVideo.Views.Converters"
+             x:Class="XiaomuVideo.Views.Views.VideoConvertView"
+             x:DataType="vm:VideoConvertViewModel"
+             x:Name="Root">
+  <UserControl.Resources>
+    <conv:PathToBitmapConverter x:Key="PathToBitmap"/>
+  </UserControl.Resources>
+
+  <DockPanel Margin="12">
+    <Border DockPanel.Dock="Top" Background="#FDFBF7" CornerRadius="10" Padding="12" Margin="0,0,0,10">
+      <StackPanel Spacing="8">
+        <TextBlock Text="视频转换" FontSize="18" FontWeight="Bold" Foreground="#2D3A2C"/>
+        <WrapPanel>
+          <Button Content="选择视频" Command="{Binding SelectVideosCommand}"
+                  Background="#4A7C59" Foreground="White" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="开始切片" Command="{Binding StartSliceCommand}"
+                  Background="#4A7C59" Foreground="White" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="合并PPT" Command="{Binding MergePptCommand}"
+                  Background="#F2E6C8" Foreground="#9B722E" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="全部合并PPT" Command="{Binding MergeAllPptCommand}"
+                  Background="#9B722E" Foreground="White" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="合并PDF" Command="{Binding MergePdfCommand}"
+                  Background="#F2E6C8" Foreground="#9B722E" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="OCR识别文字" Command="{Binding OcrCommand}"
+                  Background="#F2E6C8" Foreground="#9B722E" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <Button Content="导出WORD" Command="{Binding ExportWordCommand}"
+                  Background="#2D5A3D" Foreground="White" Padding="12,6" Margin="0,0,8,6" CornerRadius="6"/>
+          <CheckBox Content="Word插入切片图" IsChecked="{Binding IncludeImagesInWord}"
+                    Margin="8,0,8,6" VerticalAlignment="Center" Foreground="#5C5344"/>
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="布局" VerticalAlignment="Center" Foreground="#5C5344"/>
+          <Button Content="单栏" Click="OnColumns1" Background="#EAE5D9" Foreground="#3D4A3E" Padding="10,4" CornerRadius="4"/>
+          <Button Content="双栏" Click="OnColumns2" Background="#EAE5D9" Foreground="#3D4A3E" Padding="10,4" CornerRadius="4"/>
+          <Button Content="三栏" Click="OnColumns3" Background="#EAE5D9" Foreground="#3D4A3E" Padding="10,4" CornerRadius="4"/>
+          <Button Content="全选" Command="{Binding SelectAllCommand}" Background="#D4E5D9" Foreground="#3D4A3E" Padding="10,4" CornerRadius="4"/>
+          <Button Content="取消全选" Command="{Binding ClearSelectCommand}" Background="#D4E5D9" Foreground="#3D4A3E" Padding="10,4" CornerRadius="4"/>
+          <Button Content="删除切片" Command="{Binding DeleteSlidesCommand}" Background="#F5E0DC" Foreground="#B8443C" Padding="10,4" CornerRadius="4"/>
+        </StackPanel>
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Height="6" Foreground="#4A7C59" Background="#EAE5D9"/>
+        <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="#5C5344"/>
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="240,10,*,10,280">
+      <Border Grid.Column="0" Background="#FDFBF7" CornerRadius="10" Padding="10">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="视频列表" FontWeight="Bold" FontSize="14" Foreground="#2D3A2C" Margin="0,0,0,8"/>
+          <ListBox ItemsSource="{Binding Videos}" SelectedItem="{Binding SelectedVideo}" Background="Transparent" BorderThickness="0">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="models:VideoItem">
+                <Border Background="#EAE5D9" CornerRadius="8" Padding="10" Margin="0,0,0,6">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" FontSize="12" Foreground="#2D3A2C"/>
+                    <TextBlock FontSize="11" Foreground="#8B8370" Text="{Binding SlideCount, StringFormat=切片: {0}}"/>
+                    <TextBlock Text="{Binding Status}" FontSize="11" Foreground="#5C5344"/>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <Border Grid.Column="2" Background="#FDFBF7" CornerRadius="10" Padding="10">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="切片列表" FontWeight="Bold" FontSize="14" Foreground="#2D3A2C" Margin="0,0,0,8"/>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="SlideItems" ItemsSource="{Binding SelectedVideo.Slides}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid x:Name="SlideGrid" Columns="2"/>
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:SlideItem">
+                  <Border Margin="4" Padding="6" CornerRadius="8" Cursor="Hand" Background="#EAE5D9"
+                          PointerPressed="OnSlidePointerPressed"
+                          Tag="{Binding}">
+                    <StackPanel Spacing="4">
+                      <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding FileName}" FontSize="11" Foreground="#2D3A2C"/>
+                      <Image Width="120" Height="68" Stretch="UniformToFill"
+                             Source="{Binding ImagePath, Converter={StaticResource PathToBitmap}}"/>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+
+      <Border Grid.Column="4" Background="#FDFBF7" CornerRadius="10" Padding="10">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="OCR 识别结果" FontWeight="Bold" FontSize="14" Foreground="#2D3A2C" Margin="0,0,0,8"/>
+          <ScrollViewer>
+            <TextBox Text="{Binding OcrText}" AcceptsReturn="True" TextWrapping="Wrap"
+                     IsReadOnly="True" BorderThickness="0" Background="#FDFBF7"
+                     Foreground="#2D3A2C" FontSize="12"/>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

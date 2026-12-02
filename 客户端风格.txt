@@ -1,0 +1,195 @@
+客户端底层框架与 UI 风格说明
+Avalonia 桌面客户端
+================================================================
+
+一、产品与工程结构
+----------------------------------------------------------------
+
+
+架构模式：MVVM
+  - View：Avalonia XAML + 少量 code-behind（对话框、文件选择器）
+  - ViewModel：ReactiveUI（ReactiveObject / ReactiveCommand）
+  - 服务：IXxxService + DI 注入（Microsoft.Extensions.DependencyInjection）
+
+导航：左侧固定侧栏（SidebarBorder）+ 右侧 ShowShellContent 切换页面；
+      tab页以 DocumentTab 保活，切侧栏菜单不销毁阅读页。
+
+
+二、底层框架与依赖版本
+----------------------------------------------------------------
+运行时：.NET 9（net9.0）
+UI 框架：Avalonia 11.2.8
+  - Avalonia
+  - Avalonia.Desktop
+  - Avalonia.Themes.Fluent
+  - Avalonia.Fonts.Inter
+  - Avalonia.ReactiveUI
+  - Avalonia.Controls.DataGrid（Views）
+  - Avalonia.Diagnostics（Debug only）
+
+MVVM / 响应式：ReactiveUI 20.2.45
+DI：Microsoft.Extensions.DependencyInjection 9.0.7
+本地库：Microsoft.Data.Sqlite 9.0.7
+图片：SixLabors.ImageSharp 3.1.11
+二维码：QRCoder 1.6.0
+日志：Serilog 4.2.0 + Serilog.Sinks.File 6.0.0
+更新：Velopack 1.2.0
+WMI（Windows 盘符判定）：System.Management 9.0.0
+
+主题强制：RequestedThemeVariant="Light"
+  （禁止跟随系统深色模式；否则 Fluent 控件会出现白底白字）
+
+平台：Windows / macOS（部分能力如截图导入双端；Windows 另有盘符/移动盘策略）
+
+
+三、整体视觉气质
+----------------------------------------------------------------
+关键词：文史纸感、苔绿、浅米黄卡片、深墨绿侧栏
+气质：桌面工具型，非营销落地页；偏「古籍阅览室 + 办公工具」
+不走：紫系渐变、纯黑深色主题、大圆角胶囊堆叠、强发光
+
+布局习惯：
+  - 内容页外边距约 12–24
+  - 卡片 Border：Background #FDFBF7，CornerRadius 8–10，Padding 12–16
+  - 列表行/条目：Background #EAE5D9，CornerRadius 6–8
+  - 分区标题：FontSize 15–22，FontWeight Bold，Foreground #2D3A2C
+  - 辅助说明：FontSize 11–12，Foreground #8B8370 或 #5C5344
+
+
+四、色板（硬编码为主，未集中 ResourceDictionary）
+----------------------------------------------------------------
+【主色 — 苔绿】
+  #4A7C59   主按钮 / 强调 / 聚焦边框 / 进度条前景
+  #2D5A3D   次强调文字、深绿按钮（跳转/导出等）
+  #2D3A2C   主文字、侧栏底、状态栏底、标题字色
+  #3A4A38   侧栏内卡片底
+  #3D4A3E   次要按钮字色（灰绿）
+
+【浅绿背景带】
+  #D4E5D9   窗口底、次要按钮底、内容区大底
+  #B8CDBE   文档标签栏等略深浅绿
+  #B8C5B0   边框、侧栏菜单未选字色、输入框默认边框
+  #E8F0E9   浅成功/浅绿底按钮
+  #E8F0E4   侧栏最近任务标题字
+
+【纸感米黄】
+  #FDFBF7   卡片/输入框底（纸白）
+  #EAE5D9   列表条、刷新按钮、弱底
+  #F2E6C8   提示条、暖色强调底（识别/注意）
+  #F5F0E6   浮层提示底
+  #F5E0DC   错误条底
+  #D5CFBF   分割线/弱边框
+  #C4B89A   提示框边框
+
+【文字层级】
+  #2D3A2C   主文
+  #5C5344   次文 / 标签
+  #8B8370   提示、占位、弱文
+  #4A5344   表头字
+
+【功能色】
+  #9B722E   暖强调（合并/OCR/离线徽章）
+  #B8443C   危险（删除/退出/错误字）
+  #3D6B8A   信息蓝（如截图导入）
+  #FFFFFF   主按钮字色
+  #804A7C59 选区半透明绿（SelectionBrush）
+
+
+五、控件样式约定（App.axaml + 页面惯例）
+----------------------------------------------------------------
+主题：FluentTheme + 全局 Light
+
+Window：
+  Background #D4E5D9
+  Foreground #2D3A2C
+
+TextBox（全局 Style）：
+  底 #FDFBF7 → hover/focus #FFFFFF
+  边 #B8C5B0 → focus/hover #4A7C59
+  字/光标 #2D3A2C，占位 #8B8370
+
+Button：
+  不使用系统默认 hover 刷白；hover Opacity 0.90，pressed 0.80，disabled 0.45
+  圆角常用 CornerRadius 4–6（列表操作钮），卡片内可到 6–8
+  Padding 常见：主操作 12,6 / 14,7；行内操作 10,8
+
+按钮语义色：
+  主操作（导入/搜索/保存）：Background #4A7C59，Foreground White
+  次操作（刷新/取消）：Background #D4E5D9 或 #EAE5D9，Foreground #3D4A3E / #5C5344
+  强调暖色（识别/合并）：Background #F2E6C8 或 #9B722E
+  危险：Background #F5E0DC，Foreground #B8443C
+  侧栏菜单：Transparent + Foreground #B8C5B0
+
+
+六、壳层布局（MainWindow）
+----------------------------------------------------------------
+结构：Grid 左栏 | 右内容；底状态栏跨两列
+
+左侧栏 SidebarBorder：
+  Width 168，Background #2D3A2C
+  顶部：品牌「史料阅读器」白字 Bold 16
+  菜单按钮：透明底 + #B8C5B0，Padding 8,6
+  底部：欢迎文案 #8B8370；退出 #B8443C；最近任务卡片 #3A4A38
+
+右侧内容区：
+  大底 #D4E5D9
+  文档 Tab 条：#B8CDBE
+
+状态栏：
+  Background #2D3A2C，字 #8B8370 FontSize 11
+  离线徽章：#9B722E 白字
+
+
+七、典型页面模式
+----------------------------------------------------------------
+内容页外框：
+  Border Background #FDFBF7，CornerRadius 8–10，Padding 12–16，Margin 适度
+
+标题行：
+  左：页面名 Bold 16–22 #2D3A2C
+  右：刷新（#EAE5D9）+ 主 CTA（#4A7C59）
+
+状态条：
+  错误：#F5E0DC 底 + #B8443C 字
+  提示/注意：#F2E6C8 底 + #5C5344 / #9B722E 字
+  成功弱提示：#E8F0E9
+
+列表：
+  ItemsControl / ListBox；条目 Border #EAE5D9，行间距 Margin 0,0,0,6–8
+  表头条可用 #D4E5D9
+
+对话框（Window）：
+  CenterOwner，圆角按钮与上同色板
+  取消钮 #D4E5D9；确认主色 #4A7C59；危险确认 #B8443C
+
+
+八、字体与字号
+----------------------------------------------------------------
+字体：Avalonia.Fonts.Inter（包引入）；未强制自定义品牌字体栈
+字号惯例：
+  10–11  弱标签、状态栏、侧栏辅文
+  12–13  正文、表单、列表辅文
+  14–16  条目标题、分区标题
+  22     页面大标题（如反馈/发票）
+字重：标题 SemiBold / Bold；正文 Regular
+
+
+九、动效与交互
+----------------------------------------------------------------
+按钮 hover/pressed 仅 Opacity，无复杂动画
+Cursor="Hand" 用于可点卡片/最近任务
+无全局过渡动画主题；以即时切换为主
+
+
+十、实现注意（给后续改版用）
+----------------------------------------------------------------
+1. 颜色多为各 axaml/cs 硬编码，改风格需批量替换或抽 ResourceDictionary。
+2. 必须保持 Light；深色系统主题下靠 App.axaml 的 TextBox/Button Style 保可读。
+3. 新页面应对齐：纸白卡片 #FDFBF7 + 苔绿主按钮 #4A7C59 + 墨绿字 #2D3A2C。
+4. 风格锚点文件：
+   - Xiaomuocr_cli/src/Xiaomuocr.App/App.axaml
+   - Xiaomuocr_cli/src/Xiaomuocr.App/MainWindow.axaml
+   - 各 Views/*.axaml（Library / Account / Feedback / Invoice 等）
+
+================================================================
+完

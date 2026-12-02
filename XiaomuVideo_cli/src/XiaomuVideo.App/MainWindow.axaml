@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="XiaomuVideo.App.MainWindow"
+        Title="小木视频工具"
+        Width="1180" Height="760"
+        MinWidth="900" MinHeight="560"
+        Background="#D4E5D9"
+        Foreground="#2D3A2C">
+  <Grid RowDefinitions="*,28" ColumnDefinitions="168,*">
+    <Border x:Name="SidebarBorder" Grid.Row="0" Grid.Column="0" Background="#2D3A2C" Padding="10,14">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="小木视频工具" FontSize="16" FontWeight="Bold"
+                   Foreground="White" Margin="4,0,0,16"/>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,12,0,0">
+          <TextBlock Text="文史纸感工具" FontSize="11" Foreground="#8B8370" Margin="4,0,0,4"/>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <Button x:Name="BtnConvert" Content="视频转换" Click="OnConvertClick"
+                  Background="Transparent" Foreground="#B8C5B0" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Padding="8,6" CornerRadius="4"/>
+          <Button x:Name="BtnSettings" Content="设置" Click="OnSettingsClick"
+                  Background="Transparent" Foreground="#B8C5B0" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Padding="8,6" CornerRadius="4"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Border Grid.Row="0" Grid.Column="1" Background="#D4E5D9">
+      <ContentControl x:Name="ContentArea"/>
+    </Border>
+
+    <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#2D3A2C" Padding="10,0">
+      <TextBlock x:Name="StatusBarText" Text="就绪" FontSize="11" Foreground="#8B8370"
+                 VerticalAlignment="Center"/>
+    </Border>
+  </Grid>
+</Window>
