@@ -12,14 +12,14 @@
 - **导出 Word**：按切片顺序导出识别结果；可选插入切片图
 - **设置**：可配置切片间隔、差异阈值、API 密钥与网址、OCR 并发与 VL 可选参数
 
-## 下载
+## 下载（免安装）
 
-到 [Releases](https://github.com/xiximian/Xiaomu_V2PPT/releases) 下载最新 Windows 包：
+到 [Releases](https://github.com/xiximian/Xiaomu_V2PPT/releases) 下载单个 exe，双击即可运行（自带运行时，无需安装 .NET）：
 
-- 正式版：`XiaomuVideo-v*-win-x64.zip`
-- 滚动构建：`XiaomuVideo-latest-win-x64.zip`（来自 `main`）
+- 正式版：`XiaomuVideo-v*-win-x64.exe`
+- 滚动构建：`XiaomuVideo-latest-win-x64.exe`（来自 `main`）
 
-解压后运行 `XiaomuVideo.App.exe`。
+首次启动可能稍慢：程序会把 OpenCV 等原生库解压到临时目录。
 
 ## 本地编译
 
@@ -30,12 +30,14 @@ dotnet build XiaomuVideo_cli/src/XiaomuVideo.App/XiaomuVideo.App.csproj -c Relea
 dotnet run --project XiaomuVideo_cli/src/XiaomuVideo.App/XiaomuVideo.App.csproj -c Release
 ```
 
-发布自包含包：
+发布为**单个 exe**（免安装）：
 
 ```bash
 dotnet publish XiaomuVideo_cli/src/XiaomuVideo.App/XiaomuVideo.App.csproj `
   -c Release -r win-x64 --self-contained true -o publish/XiaomuVideo
 ```
+
+产物：`publish/XiaomuVideo/XiaomuVideo.exe`
 
 ## 工程结构
 
@@ -69,7 +71,7 @@ XiaomuVideo_cli/src/
 
 ## 自动打包
 
-推送 `v*` 标签会触发 GitHub Actions，生成 Windows x64 自包含 zip 并发布到 Releases；推送 `main` 会更新 `latest` 预发布包。
+推送 `v*` 标签会触发 GitHub Actions，生成 Windows x64 **单文件 exe** 并发布到 Releases；推送 `main` 会更新 `latest` 预发布 exe。
 
 ## 许可证
 
