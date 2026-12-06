@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="XiaomuVideo.App.MainWindow"
         Title="小木视频工具"
+        Icon="/Assets/app.ico"
         Width="1180" Height="760"
         MinWidth="900" MinHeight="560"
         Background="#D4E5D9"

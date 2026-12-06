@@ -11,6 +11,8 @@ public partial class MainWindow : Window
 {
     private ServiceProvider? _services;
     private VideoConvertViewModel? _convertVm;
+    private SettingsViewModel? _settingsVm;
+    private bool _statusHooked;
 
     public MainWindow()
     {
@@ -25,8 +27,7 @@ public partial class MainWindow : Window
 
     private void OnConvertClick(object? sender, RoutedEventArgs e) => ShowConvert();
 
-    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowPlaceholder(
-        "设置", "设置页保留空白，参数暂用内置默认值。");
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettings();
 
     private void ShowConvert()
     {
@@ -37,19 +38,24 @@ public partial class MainWindow : Window
         ShowShellContent(view);
         Highlight(BtnConvert);
         StatusBarText.Text = "视频转换";
-        _convertVm.PropertyChanged += (_, args) =>
+        if (!_statusHooked)
         {
-            if (args.PropertyName == nameof(VideoConvertViewModel.StatusText))
-                StatusBarText.Text = _convertVm.StatusText;
-        };
+            _statusHooked = true;
+            _convertVm.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(VideoConvertViewModel.StatusText))
+                    StatusBarText.Text = _convertVm.StatusText;
+            };
+        }
     }
 
-    private void ShowPlaceholder(string title, string message)
+    private void ShowSettings()
     {
-        var vm = new PlaceholderViewModel(title, message);
-        ShowShellContent(new PlaceholderView { DataContext = vm });
+        if (_services == null) return;
+        _settingsVm ??= _services.GetRequiredService<SettingsViewModel>();
+        ShowShellContent(new SettingsView { DataContext = _settingsVm });
         Highlight(BtnSettings);
-        StatusBarText.Text = title;
+        StatusBarText.Text = "设置";
     }
 
     private void ShowShellContent(Control content) => ContentArea.Content = content;

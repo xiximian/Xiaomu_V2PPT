@@ -5,18 +5,27 @@ namespace XiaomuVideo.Core.Services;
 
 public sealed class VideoSliceService : IVideoSliceService
 {
+    private readonly IAppSettingsService _settings;
+
+    public VideoSliceService(IAppSettingsService settings)
+    {
+        _settings = settings;
+    }
+
     public Task<(int Sampled, int Kept)> SliceAsync(
         string videoPath,
         bool overwrite,
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        return Task.Run(() => SliceCore(videoPath, overwrite, progress, cancellationToken), cancellationToken);
+        var cfg = _settings.Current;
+        return Task.Run(() => SliceCore(videoPath, overwrite, cfg, progress, cancellationToken), cancellationToken);
     }
 
     private static (int Sampled, int Kept) SliceCore(
         string videoPath,
         bool overwrite,
+        AppSettings cfg,
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
@@ -60,7 +69,7 @@ public sealed class VideoSliceService : IVideoSliceService
 
         try
         {
-            for (double t = 0; t <= durationSec + 1e-6; t += AppConstants.IntervalSec)
+            for (double t = 0; t <= durationSec + 1e-6; t += cfg.IntervalSec)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 capture.Set(VideoCaptureProperties.PosMsec, t * 1000.0);
@@ -78,8 +87,8 @@ public sealed class VideoSliceService : IVideoSliceService
                 }
                 else
                 {
-                    ratio = DiffRatio(frame, lastKept);
-                    shouldKeep = ratio > AppConstants.DiffThreshold;
+                    ratio = DiffRatio(frame, lastKept, cfg.SubtitleCropRatio);
+                    shouldKeep = ratio > cfg.DiffThreshold;
                 }
 
                 if (shouldKeep)
@@ -105,18 +114,18 @@ public sealed class VideoSliceService : IVideoSliceService
         return (sampled, kept);
     }
 
-    private static Mat CropForCompare(Mat frame)
+    private static Mat CropForCompare(Mat frame, double subtitleCropRatio)
     {
         var h = frame.Rows;
-        var cut = (int)(h * (1.0 - AppConstants.SubtitleCropRatio));
+        var cut = (int)(h * (1.0 - subtitleCropRatio));
         cut = Math.Clamp(cut, 1, h);
         return new Mat(frame, new Rect(0, 0, frame.Cols, cut));
     }
 
-    private static double DiffRatio(Mat a, Mat b)
+    private static double DiffRatio(Mat a, Mat b, double subtitleCropRatio)
     {
-        using var cropA = CropForCompare(a);
-        using var cropB = CropForCompare(b);
+        using var cropA = CropForCompare(a, subtitleCropRatio);
+        using var cropB = CropForCompare(b, subtitleCropRatio);
         using var grayA = new Mat();
         using var grayB = new Mat();
         Cv2.CvtColor(cropA, grayA, ColorConversionCodes.BGR2GRAY);

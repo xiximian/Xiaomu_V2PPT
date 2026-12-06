@@ -29,7 +29,7 @@ await new PdfMergeService().MergeImagesToPdfAsync(imgs, pdfPath);
 Console.WriteLine("PDF size=" + new FileInfo(pdfPath).Length);
 
 var http = new HttpClient();
-var ocr = new OcrApiService(http);
+var ocr = new OcrApiService(http, new AppSettingsService());
 var docx = Path.Combine(root, stem + "_smoke.docx");
 await new WordExportService(ocr).ExportVideoOcrToWordAsync(stem, imgs, docx, includeSlideImages: false);
 Console.WriteLine("DOCX size=" + new FileInfo(docx).Length);

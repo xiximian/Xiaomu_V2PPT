@@ -6,14 +6,16 @@
     <Nullable>enable</Nullable>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>XiaomuVideo</AssemblyName>
-    <!-- publish 时生成免安装单文件；日常 build/run 不受影响 -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>XiaomuV2PPT.Host</AssemblyName>
+    <!-- 压缩单文件主程序；由轻量启动器负责第一时间弹窗 -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReadyToRun>false</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>

@@ -8,17 +8,23 @@ namespace XiaomuVideo.Core.Services;
 public sealed class OcrApiService : IOcrApiService
 {
     private readonly HttpClient _http;
+    private readonly IAppSettingsService _settings;
 
-    public OcrApiService(HttpClient http)
+    public OcrApiService(HttpClient http, IAppSettingsService settings)
     {
         // Do not set DefaultRequestHeaders.Authorization — result CDN URLs reject it (400).
         _http = http;
+        _settings = settings;
     }
 
-    private static HttpRequestMessage Auth(HttpMethod method, string url)
+    private HttpRequestMessage Auth(HttpMethod method, string url)
     {
+        var token = _settings.Current.OcrToken;
+        if (string.IsNullOrWhiteSpace(token))
+            throw new InvalidOperationException("未配置 PaddleOCR 密钥，请到「设置」填写。");
+
         var req = new HttpRequestMessage(method, url);
-        req.Headers.Authorization = new AuthenticationHeaderValue("bearer", AppConstants.OcrToken);
+        req.Headers.Authorization = new AuthenticationHeaderValue("bearer", token);
         return req;
     }
 
@@ -32,7 +38,8 @@ public sealed class OcrApiService : IOcrApiService
         var ok = 0;
         var skipped = 0;
         var failed = 0;
-        using var gate = new SemaphoreSlim(AppConstants.OcrWorkers);
+        var workers = Math.Max(1, _settings.Current.OcrWorkers);
+        using var gate = new SemaphoreSlim(workers);
         var tasks = list.Select(async path =>
         {
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -87,22 +94,23 @@ public sealed class OcrApiService : IOcrApiService
 
     private async Task<string> SubmitJobAsync(string imagePath, CancellationToken cancellationToken)
     {
+        var cfg = _settings.Current;
         await using var fs = File.OpenRead(imagePath);
         using var content = new MultipartFormDataContent();
-        content.Add(new StringContent(AppConstants.OcrModel), "model");
+        content.Add(new StringContent(cfg.OcrModel), "model");
         content.Add(
             new StringContent(JsonSerializer.Serialize(new
             {
-                useDocOrientationClassify = false,
-                useDocUnwarping = false,
-                useChartRecognition = false,
+                useDocOrientationClassify = cfg.UseDocOrientationClassify,
+                useDocUnwarping = cfg.UseDocUnwarping,
+                useChartRecognition = cfg.UseChartRecognition,
             })),
             "optionalPayload");
         var fileContent = new StreamContent(fs);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         content.Add(fileContent, "file", Path.GetFileName(imagePath));
 
-        using var req = Auth(HttpMethod.Post, AppConstants.JobUrl);
+        using var req = Auth(HttpMethod.Post, cfg.JobUrl);
         req.Content = content;
         using var resp = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
         var body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
@@ -119,10 +127,11 @@ public sealed class OcrApiService : IOcrApiService
         IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
+        var jobUrl = _settings.Current.JobUrl;
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            using var req = Auth(HttpMethod.Get, $"{AppConstants.JobUrl}/{jobId}");
+            using var req = Auth(HttpMethod.Get, $"{jobUrl}/{jobId}");
             using var resp = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
             var body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)

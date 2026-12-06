@@ -34,6 +34,7 @@ public partial class App : Application
             };
             return new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(10) };
         });
+        services.AddSingleton<IAppSettingsService, AppSettingsService>();
         services.AddSingleton<IVideoSliceService, VideoSliceService>();
         services.AddSingleton<IOcrApiService, OcrApiService>();
         services.AddSingleton<IPptMergeService, PptMergeService>();
@@ -41,6 +42,7 @@ public partial class App : Application
         services.AddSingleton<IWordExportService, WordExportService>();
         services.AddSingleton<ISlideLibraryService, SlideLibraryService>();
         services.AddTransient<VideoConvertViewModel>();
+        services.AddTransient<SettingsViewModel>();
         Services = services.BuildServiceProvider();
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

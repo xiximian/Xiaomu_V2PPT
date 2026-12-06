@@ -27,41 +27,58 @@ jobs:
         run: |
           if ($env:GITHUB_REF -like "refs/tags/v*") {
             $v = $env:GITHUB_REF_NAME.TrimStart("v")
-            $asset = "XiaomuVideo-$($env:GITHUB_REF_NAME)-win-x64.exe"
+            $asset = "XiaomuV2PPT-$($env:GITHUB_REF_NAME)-win-x64.zip"
           } else {
             $v = "1.0.0-dev+$($env:GITHUB_SHA.Substring(0,7))"
-            $asset = "XiaomuVideo-latest-win-x64.exe"
+            $asset = "XiaomuV2PPT-latest-win-x64.zip"
           }
           "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "asset=$asset" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "version=$v asset=$asset"
 
-      - name: Publish single-file win-x64
+      - name: Publish host + launcher
         shell: pwsh
         run: |
           $out = "publish/XiaomuVideo"
+          $app = Join-Path $out "app"
+          if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $app | Out-Null
+
+          # Host goes into app\
           dotnet publish "XiaomuVideo_cli/src/XiaomuVideo.App/XiaomuVideo.App.csproj" `
-            -c Release `
-            -r win-x64 `
-            --self-contained true `
-            -o $out `
+            -c Release -r win-x64 --self-contained true -o $app `
             -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:IncludeAllContentForSelfExtract=true `
             -p:EnableCompressionInSingleFile=true `
+            -p:PublishReadyToRun=false `
             -p:Version="${{ steps.ver.outputs.version }}" `
-            -p:DebugType=None `
-            -p:DebugSymbols=false
-          if (-not (Test-Path "$out/XiaomuVideo.exe")) {
-            throw "XiaomuVideo.exe not found after publish"
-          }
-          Copy-Item "$out/XiaomuVideo.exe" "${{ steps.ver.outputs.asset }}" -Force
+            -p:DebugType=None -p:DebugSymbols=false
+
+          # Launcher single-file at package root only
+          dotnet publish "XiaomuVideo_cli/src/XiaomuVideo.Launcher/XiaomuVideo.Launcher.csproj" `
+            -c Release -r win-x64 --self-contained true -o $out `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:PublishReadyToRun=false `
+            -p:Version="${{ steps.ver.outputs.version }}" `
+            -p:DebugType=None -p:DebugSymbols=false
+
+          if (-not (Test-Path "$out/XiaomuV2PPT.exe")) { throw "launcher missing at root" }
+          if (-not (Test-Path "$app/XiaomuV2PPT.Host.exe")) { throw "host missing in app\" }
+
+          # Keep root clean: only launcher exe (+ app folder)
+          Get-ChildItem $out -File | Where-Object { $_.Name -ne "XiaomuV2PPT.exe" } | Remove-Item -Force
+
+          Compress-Archive -Path "$out\*" -DestinationPath "${{ steps.ver.outputs.asset }}" -Force
           Get-Item "${{ steps.ver.outputs.asset }}" | Format-List Name, Length
+          Write-Host "Root files:"; Get-ChildItem $out | Select-Object Name, Mode
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: XiaomuVideo-win-x64
+          name: XiaomuV2PPT-win-x64
           path: ${{ steps.ver.outputs.asset }}
           if-no-files-found: error
 
@@ -83,5 +100,5 @@ jobs:
           files: ${{ steps.ver.outputs.asset }}
           body: |
             自动构建自 `main`（${{ github.sha }}）。
-            下载 `XiaomuVideo-latest-win-x64.exe` 即可免安装运行。
+            解压后只需运行根目录的 `XiaomuV2PPT.exe`（`app` 文件夹请保留）。
             正式版本请使用带 `v*` 标签的 Release。
